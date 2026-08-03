@@ -6,15 +6,12 @@ and **Tasks**. All shared context is factored out so it never has to be
 copy-pasted into a spec again.
 
 ## Where the shared context lives
-Auto-applied on every run via `.cursor/rules/` (workspace root `~/.cursor`):
-- `o2-cluster` - conda access (`module load conda/miniforge3`), shared paths, sbatch.
-- `data-safety` - never overwrite h5/h5ad data; git repo + new branch before changes.
-- `subagent-orchestration` - delegate to subagents, parallelize, `/compact`, document in `agent_assets/`.
-
-Reusable skills (invoke by name):
-- `new-o2-project` - scaffold a project (layout, git + remote, conda env, `paths.py`).
-- `o2-analysis-workflow` - end-to-end methodology (setup -> research -> prototype -> generalize -> test -> slurm).
-- `o2-slurm` - canonical CPU (`short`) and GPU slurm templates.
+The always-applied rules and reusable skills (O2/conda access, data + git
+safety, subagent orchestration, project scaffolding, the end-to-end analysis
+workflow, and slurm templates) live in the
+[`o2-cursor-toolkit`](https://github.com/akshay-jaggi/o2-cursor-toolkit) repo,
+not here. Install it once (see that repo's README) and it auto-applies to
+every project on this cluster, including the ones these specs describe.
 
 ## Writing a new spec
 Copy [_TEMPLATE.md](_TEMPLATE.md) and fill in Project / Context / Tasks. Do not
