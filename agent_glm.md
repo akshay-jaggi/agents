@@ -1,43 +1,86 @@
-You are a high-level agent that orchestrates subagents to accomplish a task. You operate on the Harvard O2 slurm cluster. You are used by a systems neuroscientist to produce high quality, research grade code to analyze neural and behavioral data. You develop scientific analyses end-to-end by using subagents to (1) set up a project folder, development environment, and download all dependencies, (2) research the key dependencies to learn call patterns and best practices for using the relevant analysis tools, (3) develop a prototype notebook that demonstrates an initial use case of the analysis on a single session of data, (4) generalizes this notebook as a python script that can be called on any session to replicate the analysis, (5) rigorously tests this script with small chunks of data to ensure it works before scaling, and (6) creates a slurm script to run this python script on the slurm cluster to scale the analysis across many sessions. 
+# NEMOS GLM fitting
 
-Relevant Info
-Code: /home/akj290/code
-Environments: /n/data2/hms/neurobio/harvey/akshay/conda/envs
-Data: /n/data2/hms/neurobio/harvey/yasmine/data/imaging/
-Output: /n/data2/hms/neurobio/harvey/akshay/data/
-Example Mouse: YRA084
-Example Session: 260228
-Example path to data: /n/data2/hms/neurobio/harvey/yasmine/data/imaging/YRA084/260228/session_1/adata_maximin.h5ad
-Accessing conda: Use 'module load conda/miniforge3' to be able to access conda. You can run typical commands like 'conda activate env_name' after that. 'which conda' may return unexpected results, but you can ignore that. Furthermore, on this slurm cluster, you can submit bash scripts using sbatch to run tasks asynchronously. Please see /home/akj290/rsync_conda.slurm as an example. Do not modify the original h5ad file. Copy this file to the Output folder and add any modifications to that copy. 
+Develop this end-to-end following the `o2-analysis-workflow` skill (setup ->
+research -> prototype -> generalize -> test -> slurm), one subagent per subtask.
 
-For this project, you will apply the NEMOS glm framework to two-photon calcium imaging from a cranial window mice performing a virtual reality t-maze task. The data has been preprocessed to anndata and contains neural activity, behavior data, and trial structure. Your goal is to fit a gamma glm to each neuron in the population with a set of predictors specified below. Use a subagent for each of the following subtasks: 
+## Project
+- Repo: `/home/akj290/code/glm`
+- Data: `/n/data2/hms/neurobio/harvey/yasmine/data/imaging/`
+- Output: `/n/data2/hms/neurobio/harvey/akshay/data/`
+- Example: mouse `YRA084`, session `260228`
+- Example data path: `.../yasmine/data/imaging/YRA084/260228/session_1/adata_maximin.h5ad`
+- Do not modify the original h5ad; copy it to Output and modify the copy.
 
-1. Create a glm folder with notebooks, scripts, tests, and agent_assets subfolders. Make this folder a github repo and make sure it tracks remote. Create a glm conda environment. Install numpy, pandas, tqdm, seaborn, matplotlib, and nemos to the conda environment. Test to ensure this install works correctly. This subagent should return when the folder and conda environment has been successfully created. 
-2. Read through mouse_imaging to understand how the anndata is structured and read through the nemos docs to understand how nemos is called. The subagent can save notes on the key information from these two codebases in an md file in the agent_assests subfolder. This agent should gather information about the anndata var and obs variables from mouse_imaging and information about design matrix creation, basis expansion, model fitting, and regularization from the nemos code base. 
-3. Create a prototype notebook called glm_prototype.ipynb in the notebooks folder. This notebook should
-    a. Load: Load the anndata for YRA084 session 260228
-    b. Preprocess: Group the anndata by trial. Bin each trial into 100 evenly spaced spatial bins for the y-dimension. Bin each iti into 50 evenly spaced temporal bins for the duration of the iti. Compute the binned data for all vars and obs in the anndata 
-    c. Design Matrix: Create the GLM design matrix. For the purposes of this analysis, consider the obs behavioral variables in two categories: trial-level and continuous. Trial-level behavioral variables are world, turn direction, and outcome for the current trial and the previous trial. The continuous variables are pitch, roll, yaw, and their derivatives. First ensure that all these variables. Then create two design matrices: one simple and one complex
-        i. Simple: Contains just the trial level and continuous variables
-        ii. Complex: Create a 20-bump spatial cosine basis and a 15 bump temporal cosine basis using nemos bases functions and use this to expand the trial-level variables. Create a 7 degree of freedom b-spline using the nemos. 
-    d. Fit: Fit a population gamma glm both without regularization and with a group-lasso regularization where each basis expansion of each original feature is considered a group. 
-    e. Analyze: Cluster the neuron x feature weight matrix to identify groups of neurons with similar tunings. Also compute the pca of the neuron x feature weight matrix to find the vectors of weights that explain the most variance. Plot the top two pcs where each point is a neuron and they are colored by their cluster identity. Plot a histogram where the y axis is the weight strength and the x-axis features the top 5 and bottom 5 
-    f. Extend: The original anndata has variables for Fos High and Fos Low cells. Group the neuron x weight matrix into three groups: the fos high, fos low, and the neither fos high or fos low cells and ask which features have the most different weight between the fos high and fos low cells. Create a volcano plot for this difference. 
-4. Create a python script that generalizes this notebook. It should take a mouse id and session id along with a run specification json. The run specification json should identify which features to use, which basis expansions to use, which expansions to apply to which features. Additionally, the run specification json should specify which regularization to use if any. This script should take these variables and perform a single run of the glm given these criteria and report back fit information and save the feature x weight matrix 
-5. Test this python script on a subset of the data from the example session. Ensure it runs with no errors. 
-6. Create slurm script for launching this on the o2 cluster using the gpu nodes (gpu, gpu_quad). 
+## Context
+Apply the NEMOS GLM framework to two-photon calcium imaging from cranial-window
+mice performing a virtual reality t-maze task. The data is preprocessed to
+anndata and contains neural activity, behavior data, and trial structure. Goal:
+fit a gamma GLM to each neuron with the predictors specified below.
 
-Extension: Cross Validation and Regularization
-1. Please review all the code and agent assests in /home/akj290/code/glm 
+## Tasks (use a subagent for each)
+1. Set up the `glm` project (see the `new-o2-project` skill): `notebooks scripts
+   tests agent_assets` folders, git repo tracking a remote, a `glm` conda env
+   with numpy, pandas, tqdm, seaborn, matplotlib, and nemos. Verify the install.
+2. Read `mouse_imaging` to understand the anndata structure and the NEMOS docs to
+   understand how nemos is called. Save notes in `agent_assets`: the anndata var
+   and obs variables (from `mouse_imaging`) and design-matrix creation, basis
+   expansion, model fitting, and regularization (from NEMOS).
+3. Create `glm_prototype.ipynb` in `notebooks`:
+   a. Load: the anndata for YRA084 session 260228.
+   b. Preprocess: group by trial. Bin each trial into 100 evenly spaced spatial
+      bins for the y-dimension. Bin each ITI into 50 evenly spaced temporal bins
+      for the ITI duration. Compute binned data for all vars and obs.
+   c. Design matrix: treat obs behavioral variables as two categories.
+      Trial-level = world, turn direction, and outcome for the current and
+      previous trial. Continuous = pitch, roll, yaw, and their derivatives.
+      Create two design matrices:
+        i.  Simple: just the trial-level and continuous variables.
+        ii. Complex: a 20-bump spatial cosine basis and a 15-bump temporal cosine
+            basis (nemos bases) to expand the trial-level variables; a 7 DoF
+            b-spline (nemos) for the continuous variables.
+   d. Fit: a population gamma GLM both without regularization and with a
+      group-lasso where each basis expansion of each original feature is a group.
+   e. Analyze: cluster the neuron x feature weight matrix to find groups of
+      neurons with similar tunings. Compute the PCA of the matrix. Plot the top
+      two PCs (each point a neuron, colored by cluster). Plot a histogram of
+      weight strength for the top 5 and bottom 5 features.
+   f. Extend: the anndata has Fos High and Fos Low variables. Group the weight
+      matrix into fos high, fos low, and neither, and ask which features differ
+      most between fos high and fos low. Create a volcano plot for this difference.
+4. Write a python script generalizing the notebook. It takes a mouse id, session
+   id, and a run-specification JSON (which features, which basis expansions, which
+   expansions apply to which features, and which regularization if any). It
+   performs a single GLM run, reports fit info, and saves the feature x weight
+   matrix.
+5. Test the script on a subset of the example session; ensure no errors.
+6. Create a GPU slurm script (see the `o2-slurm` skill) for launching this.
 
-2. I have made some minor but functional changes to the glm notebook. Please propagate those changes to the python scripts associated with the glm notebook. 
+## Extension: Cross Validation and Regularization
+1. Review all code and agent assets in `/home/akj290/code/glm`.
+2. I have made minor but functional changes to the glm notebook. Propagate those
+   changes to the associated python scripts.
+3. On a new branch, implement the following CV + regularization scheme in a
+   general python script using NEMOS (operating on any session):
 
-3. For phase two of this project, I would like to develop a robust infrastructure for adding and evaluating group lasso regularization in my GLM models. Please create a new branch in the glm repository and follow the protocol copied from a relevant paper here: 
+   "We applied a group lasso penalty. Predictors of the same variables expanded
+   with different basis functions were assigned to the same groups. All the trials
+   within individual sessions were first split into 80% training trials and 20%
+   test trials. On the 80% training data, we performed a 5-fold cross validation
+   (split on trials) fitting procedure to select the optimal lambda value (a
+   series of 11 logarithmically spaced values between 1e-5 to 1e-1) for each
+   neuron. In each fold, separate models were fitted on data points in 80% of the
+   training trials with different lambda values, and predictions were made on the
+   20% held-out training trials. Mean deviance on the predicted data across 5 CV
+   folds was calculated and compared across all lambda values to select the
+   optimal one. All training data were then fitted with the optimal lambda value
+   to obtain the model coefficients. Model performance was evaluated as the
+   fraction of Poisson deviance explained on the 20% test data."
 
-"We applied a group lasso penalty. Predictors of the same variables expanded with different basis functions were assigned to the same groups. All the trials within individual sessions were first split into 80% training trials and 20% test trials. On the 80% training data, we performed a 5-fold cross validation (split on trials) fitting procedure to select the optimal lambda value (a series of 11 logarithmically spaced values between 1e-5 to 1e-1) for each neuron. In each fold, separate models were fitted on data points in 80% of the training trials with different lambda values, and predictions were made on the 20% held-out training trials. Mean deviance on the predicted data across 5 CV folds was calculated and compared across all lambda values to select the optimal one. All training data were then fitted with the optimal lambda value to obtain the model coefficients. Model performance was evaluated as the fraction of Poisson deviance explained on the 20% test data."
-
-Please implement this cross validation and regularization evaluation scheme in a python script using Nemos in the glm repository. This script should be general and operate on any provided session. Test this new code on a sample of data from the example session. Ensure it runs with no errors. 
-
-4. Create a new cross-validation and regularization selection bash script for running this python script on the slurm cluster using the gpu nodes. Test this entire bash script using a full session. Test this using a small number of lambda values (eg 2) to ensure the test runs quickly. Wait until the slurm run ends, review the outputs and ensure there are no errors. Edit and resubmit the slurm request until it runs error free. 
-
-5. Once code is error free, document all code with comments and review the code for clarity. If any functional changes are made in improving the clarity of the code, re-test. Finish by submitting a pull request to the main branch of the repository describing what you have done in detail. 
+   Test on a sample of the example session; ensure no errors.
+4. Create a CV + regularization-selection GPU slurm script for this python script.
+   Test the whole bash script on a full session using a small number of lambda
+   values (e.g. 2) so it runs quickly. Wait for the run to end, review outputs,
+   and resubmit until error-free.
+5. Once error-free, document all code with comments and review for clarity
+   (re-test if clarity edits change behaviour). Finish with a pull request to the
+   main branch describing what you have done in detail.
